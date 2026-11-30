@@ -51,11 +51,11 @@ textarea{resize:vertical;min-height:60px}
 .radio-opt.selected{background:var(--rose-light);border-color:#0303fa}
 .radio-opt input[type=radio]{width:16px;height:16px;accent-color:#0303fa}
 
-/* type toggle */
+/* type toggle — 3 buttons */
 .type-toggle{display:flex;gap:0;border:2px solid #0303fa;border-radius:999px;overflow:hidden;margin-bottom:.85rem}
-.type-btn{flex:1;text-align:center;padding:9px 14px;font-family:'Nunito Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer;border:none;background:#fff;color:#0303fa;transition:all .15s}
+.type-btn{flex:1;text-align:center;padding:9px 10px;font-family:'Nunito Sans',sans-serif;font-size:13px;font-weight:700;cursor:pointer;border:none;background:#fff;color:#0303fa;transition:all .15s;border-right:1px solid #0303fa}
+.type-btn:last-child{border-right:none}
 .type-btn.active{background:#0303fa;color:#fff}
-.type-btn:first-child{border-right:1px solid #0303fa}
 
 /* tooth diagram */
 .chart{width:100%;height:auto;display:block;touch-action:manipulation}
@@ -109,7 +109,7 @@ textarea{resize:vertical;min-height:60px}
 
 .hidden{display:none!important}
 
-@media (max-width:600px){ .row,.row-3,.rx,.rx-3,.swatch-grid,.sparkle-grid{grid-template-columns:1fr 1fr} body{padding:16px 10px 50px} .type-toggle{flex-direction:column;border-radius:var(--radius)} .type-btn{border-right:none!important} .type-btn:first-child{border-bottom:1px solid #0303fa} }
+@media (max-width:600px){ .row,.row-3,.rx,.rx-3,.swatch-grid,.sparkle-grid{grid-template-columns:1fr 1fr} body{padding:16px 10px 50px} .type-toggle{flex-direction:column;border-radius:var(--radius)} .type-btn{border-right:none!important;border-bottom:1px solid #0303fa} .type-btn:last-child{border-bottom:none} }
 @media (max-width:380px){ .swatch-grid,.sparkle-grid{grid-template-columns:1fr 1fr} }
 @media print{
   body{background:#fff;padding:0}
@@ -146,8 +146,9 @@ textarea{resize:vertical;min-height:60px}
       <h2><span class="step-num">2</span>. Appliance type</h2>
       <p class="hint">Choose which appliance you're prescribing.</p>
       <div class="type-toggle">
-        <button class="type-btn active" data-type="expander">3D SLS Expander</button>
-        <button class="type-btn" data-type="lingual-arch">3D SLS Lingual Arch</button>
+        <button class="type-btn active" data-type="hyrax">Expander — Hyrax</button>
+        <button class="type-btn" data-type="haas">Expander — Haas</button>
+        <button class="type-btn" data-type="lingual-arch">Lingual Arch</button>
       </div>
     </div>
 
@@ -227,7 +228,7 @@ textarea{resize:vertical;min-height:60px}
     </div>
 
     <div class="rx">
-      <div class="rxbox"><div class="k">Appliance</div><div class="v" id="cType">3D SLS Expander</div></div>
+      <div class="rxbox"><div class="k">Appliance</div><div class="v" id="cType">3D SLS Expander — Hyrax</div></div>
       <div class="rxbox"><div class="k">Impression</div><div class="v" id="cImpression">Digital, from Alliedstar</div></div>
     </div>
 
@@ -287,18 +288,22 @@ const SPARKLES = [
 ];
 
 /* ============================================================
-   MAXILLARY TOOTH MODEL
-   FDI permanent: Q1 (upper right) 11-17, Q2 (upper left) 21-27
-   Palmer primary: A-E mapped to FDI 51-55 (upper right), 61-65 (upper left)
+   APPLIANCE TYPE LABELS
    ============================================================ */
-// Permanent teeth: right to left as facing patient
+const TYPE_LABELS = {
+  'hyrax':       '3D SLS Expander — Hyrax',
+  'haas':        '3D SLS Expander — Haas',
+  'lingual-arch':'3D SLS Lingual Arch'
+};
+
+/* ============================================================
+   MAXILLARY TOOTH MODEL
+   ============================================================ */
 const PERM_TEETH = [17,16,15,14,13,12,11, 21,22,23,24,25,26,27];
-// Primary teeth: right to left as facing patient
 const PRIM_TEETH = [55,54,53,52,51, 61,62,63,64,65];
 
 const PALMER_LETTER = {1:'A',2:'B',3:'C',4:'D',5:'E'};
 const PERM_NAME = {1:'Central',2:'Lateral',3:'Canine',4:'1st Premolar',5:'2nd Premolar',6:'1st Molar',7:'2nd Molar'};
-const PRIM_NAME = {1:'Central A',2:'Lateral B',3:'Canine C',4:'1st Molar D',5:'2nd Molar E'};
 
 const quad = n => Math.floor(n/10);
 const pos = n => n%10;
@@ -325,7 +330,6 @@ function toothShortName(n) {
   return String(n);
 }
 
-// Mirror: Q1↔Q2, Q5↔Q6
 const MIRROR_Q = {1:2, 2:1, 5:6, 6:5};
 function mirrorOf(n) {
   const mq = MIRROR_Q[quad(n)];
@@ -333,18 +337,15 @@ function mirrorOf(n) {
 }
 
 /* ============================================================
-   TOOTH GEOMETRY — maxillary arch only
-   Permanent row on top, primary row below
+   TOOTH GEOMETRY
    ============================================================ */
 const PAD_L = 52, PAD_R = 20, GAP = 3, TOOTH_H = 36;
 const PERM_Y = 28;
 const PRIM_Y = 94;
 
-// Tooth widths
 const PERM_W = {7:30, 6:32, 5:22, 4:22, 3:21, 2:19, 1:24};
 const PRIM_W = {5:28, 4:26, 3:20, 2:18, 1:22};
 
-// Compute x centers for permanent teeth
 const PERM_CX = {};
 (function() {
   let x = PAD_L;
@@ -356,17 +357,10 @@ const PERM_CX = {};
 })();
 const CHART_W_MAX = (() => { let x = PAD_L; PERM_TEETH.forEach(n => x += PERM_W[pos(n)] + GAP); return x - GAP + PAD_R; })();
 
-// Compute x centers for primary teeth — centered under arch
 const PRIM_CX = {};
 (function() {
-  // primary teeth span from under the central to under the 2nd premolar area
-  // We'll center them under the corresponding permanent teeth zone
-  // Map primary positions: E(5)→near 6, D(4)→near 5/4, C(3)→near 3, B(2)→near 2, A(1)→near 1
-  const permToAlign = {5:6, 4:5, 3:3, 2:2, 1:1}; // primary pos → perm pos to align near
+  const permToAlign = {5:6, 4:5, 3:3, 2:2, 1:1};
   PRIM_TEETH.forEach(n => {
-    const alignPerm = quad(n) <= 5 ? (isRight(n) ? 1 : 2) * 10 + permToAlign[pos(n)]
-                                    : (isRight(n) ? 1 : 2) * 10 + permToAlign[pos(n)];
-    // Actually let's just compute: right primary teeth align under right perm, left under left
     const pq = isRight(n) ? 1 : 2;
     const alignN = pq * 10 + permToAlign[pos(n)];
     PRIM_CX[n] = PERM_CX[alignN];
@@ -378,10 +372,10 @@ const CHART_H = PRIM_Y + TOOTH_H + 20;
 /* ============================================================
    STATE
    ============================================================ */
-let applianceType = 'expander'; // 'expander' or 'lingual-arch'
-let bandTeeth = [];      // selected band teeth (FDI numbers)
-let wingTeeth = [];      // selected wing ending teeth
-let selectedColor = null;  // color code letter
+let applianceType = 'hyrax'; // 'hyrax', 'haas', or 'lingual-arch'
+let bandTeeth = [];
+let wingTeeth = [];
+let selectedColor = null;
 let selectedSparkle = 'None';
 
 /* ============================================================
@@ -392,10 +386,8 @@ function drawMaxillaryArch(svgEl, selectedSet, interactive) {
   s += `<text class="sidelab" style="text-anchor:start" x="${PAD_L}" y="12">◀ PATIENT'S RIGHT</text>`;
   s += `<text class="sidelab" style="text-anchor:end" x="${CHART_W_MAX - PAD_R}" y="12">PATIENT'S LEFT ▶</text>`;
 
-  // Permanent teeth label
   s += `<text class="archlab" x="2" y="${PERM_Y + TOOTH_H/2 + 4}">PERM</text>`;
 
-  // Permanent teeth
   PERM_TEETH.forEach(n => {
     const w = PERM_W[pos(n)];
     const cx = PERM_CX[n];
@@ -406,10 +398,8 @@ function drawMaxillaryArch(svgEl, selectedSet, interactive) {
     s += `<text class="tnum" x="${cx}" y="${PERM_Y - 4}">${n}</text>`;
   });
 
-  // Primary teeth label
   s += `<text class="archlab" x="2" y="${PRIM_Y + TOOTH_H/2 + 4}">PRIM</text>`;
 
-  // Primary teeth
   PRIM_TEETH.forEach(n => {
     const w = PRIM_W[pos(n)];
     const cx = PRIM_CX[n];
@@ -448,8 +438,6 @@ function buildSparkleGrid() {
     let circleStyle = '';
     if (!sp.hex) {
       circleStyle = 'background:#f5f5f5;';
-    } else if (sp.sparkle) {
-      circleStyle = `background:${sp.hex};`;
     } else {
       circleStyle = `background:${sp.hex};`;
     }
@@ -463,7 +451,7 @@ function buildSparkleGrid() {
    RENDER
    ============================================================ */
 function render() {
-  const isExpander = applianceType === 'expander';
+  const isExpander = applianceType === 'hyrax' || applianceType === 'haas';
 
   // Update step numbers
   const designPanel = document.getElementById('designPanel');
@@ -486,12 +474,10 @@ function render() {
     b.classList.toggle('active', b.dataset.type === applianceType);
   });
 
-  // Draw band chart (builder)
+  // Draw charts
   drawMaxillaryArch(document.getElementById('bandChart'), new Set(bandTeeth), true);
-  // Draw card band chart
   drawMaxillaryArch(document.getElementById('cardBandChart'), new Set(bandTeeth), false);
 
-  // Wing chart
   if (isExpander && document.getElementById('wingYes').checked) {
     drawMaxillaryArch(document.getElementById('wingChart'), new Set(wingTeeth), true);
   }
@@ -515,19 +501,17 @@ function render() {
   document.getElementById('cDate').textContent = dateStr ? 'Due: ' + dateStr : '';
   document.getElementById('cDateFoot').textContent = 'Prepared: ' + todayStr();
 
-  document.getElementById('cType').textContent = isExpander ? '3D SLS Expander' : '3D SLS Lingual Arch';
+  document.getElementById('cType').textContent = TYPE_LABELS[applianceType];
   document.getElementById('cImpression').textContent = document.getElementById('impression').value || '—';
 
   // Bands
-  const bandNames = bandTeeth.map(toothShortName);
-  document.getElementById('cBands').textContent = bandTeeth.length ? bandNames.join(', ') : '—';
+  document.getElementById('cBands').textContent = bandTeeth.length ? bandTeeth.map(toothShortName).join(', ') : '—';
 
   // Expander-only card fields
   const expanderSection = document.getElementById('cardExpanderSection');
   expanderSection.style.display = isExpander ? '' : 'none';
 
   if (isExpander) {
-    // Acrylic
     const acrylicRow = document.getElementById('cardAcrylicRow');
     if (acrylicChecked) {
       acrylicRow.style.display = '';
@@ -538,7 +522,6 @@ function render() {
       acrylicRow.style.display = 'none';
     }
 
-    // Wing
     const wingRow = document.getElementById('cardWingRow');
     if (wingChecked && wingTeeth.length) {
       wingRow.style.display = '';
@@ -547,7 +530,6 @@ function render() {
       wingRow.style.display = 'none';
     }
 
-    // Facemask
     const fmRow = document.getElementById('cardFacemaskRow');
     fmRow.style.display = document.getElementById('facemaskYes').checked ? '' : 'none';
   }
